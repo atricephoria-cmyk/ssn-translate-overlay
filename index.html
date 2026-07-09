@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body {
+      margin: 0;
+      background: transparent;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+    }
+    #comments {
+      width: 720px;
+      font-size: 28px;
+      color: white;
+      text-shadow: 2px 2px 4px black;
+    }
+    .comment {
+      margin-bottom: 10px;
+      padding: 10px 14px;
+      background: rgba(0,0,0,0.55);
+      border-radius: 12px;
+    }
+    .name {
+      font-weight: bold;
+      color: #8eefff;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="comments"></div>
+
+  <script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbxUp17ZlH0P3vs20XCTMJExrZrQVTB3o9o8NhcAknGEuRg6_57XuWjsZ6i_ksbdo6iWIQ/execL";
+    const SESSION_ID = "zcWXrN24Hu";
+
+    const comments = document.getElementById("comments");
+
+    async function translate(text) {
+      const url = GAS_URL
+        + "?text=" + encodeURIComponent(text)
+        + "&source=ja&target=en";
+
+      const res = await fetch(url);
+      const data = await res.json();
+      return data.translated || text;
+    }
+
+    function addComment(name, text) {
+      const div = document.createElement("div");
+      div.className = "comment";
+      div.innerHTML = `
+        <div class="name">${name}</div>
+        <div>${text}</div>
+      `;
+
+      comments.prepend(div);
+
+      while (comments.children.length > 5) {
+        comments.removeChild(comments.lastChild);
+      }
+    }
+
+    const evtSource = new EventSource(
+      "https://io.socialstream.ninja/sse/" + SESSION_ID
+    );
+
+    evtSource.onmessage = async function(event) {
+      try {
+        const data = JSON.parse(event.data);
+
+        const name = data.chatname || data.name || "Viewer";
+        const message = data.chatmessage || data.message || "";
+
+        if (!message) return;
+
+        const translated = await translate(message);
+        addComment(name, translated);
+
+      } catch (e) {
+        console.error(e);
+      }
+    };
+  </script>
+</body>
+</html>
